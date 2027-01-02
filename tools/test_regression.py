@@ -179,6 +179,25 @@ def test_route_map_invariants():
     check("assets/db-routes.json" in api, "Discovery Bay data not loaded")
 
 
+def test_stop_sign_route_search():
+    html = read("stops.html")
+    js = read("js/stoppoles.js")
+    check('data-search-mode="route"' in html, "route search mode missing")
+    check("按路線" in html and "按站柱" in html, "search mode labels missing")
+    check("buildRouteIndex" in js and "data-route-stop" in js,
+          "route-to-stop selection missing")
+    poles = load("assets/stop-poles.json")["poles"]
+    routes = {}
+    for code, pole in poles.items():
+        for r in pole["r"]:
+            key = (r[1], r[2], r[5], r[4])
+            routes.setdefault(r[0], {}).setdefault(key, set()).add((r[3], code))
+    check(len(routes) >= 700, "route search index routes collapsed")
+    check(any(len(v) == 37 for v in routes.get("14X", {}).values()),
+          "14X circular stop sequence missing from route search")
+    check(len(routes.get("1", {})) >= 2, "route 1 directions missing")
+
+
 def main():
     tests = [v for k, v in sorted(globals().items())
              if k.startswith("test_") and callable(v)]
